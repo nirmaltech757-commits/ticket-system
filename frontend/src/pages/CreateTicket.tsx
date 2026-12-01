@@ -5,7 +5,8 @@ import { z } from "zod";
 import { useNavigate } from "react-router-dom";
 import { Button, TextField, MenuItem } from "@mui/material";
 import toast from "react-hot-toast";
-import { ticketApi } from "../api/ticket.api";
+import { useAppDispatch } from "../store/hooks";
+import { createTicket } from "../store/slices/ticketsSlice";
 const schema = z.object({
   title: z.string().min(5, "Minimum 5 characters").max(120),
   description: z.string().min(1, "Description is required"),
@@ -13,6 +14,7 @@ const schema = z.object({
 });
 type Form = z.infer<typeof schema>;
 export function CreateTicket() {
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const {
@@ -26,9 +28,9 @@ export function CreateTicket() {
   const submit = async (data: Form) => {
     setLoading(true);
     try {
-      const r = await ticketApi.create(data);
+      const ticket = await dispatch(createTicket(data)).unwrap();
       toast.success("Ticket created");
-      navigate(`/tickets/${r.data.data._id}`);
+      navigate(`/tickets/${ticket._id}`);
     } catch (e: any) {
       toast.error(e.response?.data?.message || "Could not create ticket");
     } finally {

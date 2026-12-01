@@ -9,7 +9,8 @@ vi.mock("./api/axios", () => ({
     post: () => Promise.resolve({ data: { data: {} } }),
   },
 }));
-import { AuthProvider } from "./context/AuthContext";
+import { Provider } from "react-redux";
+import { store } from "./store/store";
 import { theme } from "./theme/theme";
 import { Login } from "./pages/Login";
 
@@ -18,9 +19,9 @@ describe("Login page", () => {
     render(
       <ThemeProvider theme={theme}>
         <MemoryRouter>
-          <AuthProvider>
+          <Provider store={store}>
             <Login />
-          </AuthProvider>
+          </Provider>
         </MemoryRouter>
       </ThemeProvider>,
     );

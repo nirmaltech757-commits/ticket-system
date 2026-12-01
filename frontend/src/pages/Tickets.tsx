@@ -10,33 +10,29 @@ import {
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
-import { ticketApi } from "../api/ticket.api";
 import { useDebounce } from "../hooks/useDebounce";
-import type { Ticket } from "../types/ticket.types";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { fetchTickets } from "../store/slices/ticketsSlice";
 
 const statuses = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"];
 const priorities = ["LOW", "MEDIUM", "HIGH"];
 
 export function Tickets() {
-  const [items, setItems] = useState<Ticket[]>([]);
+  const dispatch = useAppDispatch();
+  const { items, totalPages, loading } = useAppSelector(
+    (state) => state.tickets,
+  );
   const [search, setSearch] = useState("");
   const debounced = useDebounce(search);
   const [status, setStatus] = useState("");
   const [priority, setPriority] = useState("");
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
-    ticketApi
-      .list({ search: debounced, status, priority, page, limit: 10 })
-      .then((response) => {
-        setItems(response.data.data);
-        setTotalPages(response.data.pagination.totalPages || 1);
-      })
-      .finally(() => setLoading(false));
-  }, [debounced, status, priority, page]);
+    void dispatch(
+      fetchTickets({ search: debounced, status, priority, page, limit: 10 }),
+    );
+  }, [debounced, status, priority, page, dispatch]);
 
   useEffect(() => setPage(1), [debounced, status, priority]);
 

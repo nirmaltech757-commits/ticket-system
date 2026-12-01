@@ -19,27 +19,27 @@ async function seed() {
   const users: SeedUser[] = [
     {
       name: "System Admin",
-      email: "admin@tickets.local",
+      email: process.env.SEED_ADMIN_EMAIL || "admin@tickets.local",
       password: process.env.SEED_ADMIN_PASSWORD || "",
       role: "ADMIN",
     },
     {
       name: "Support Agent",
-      email: "agent@tickets.local",
+      email: process.env.SEED_AGENT_EMAIL || "agent@tickets.local",
       password: process.env.SEED_AGENT_PASSWORD || "",
       role: "AGENT",
     },
     {
       name: "Nirmal Employee",
-      email: "employee@tickets.local",
+      email: process.env.SEED_EMPLOYEE_EMAIL || "employee@tickets.local",
       password: process.env.SEED_EMPLOYEE_PASSWORD || "",
       role: "EMPLOYEE",
     },
   ];
 
-  if (users.some((user) => !user.password)) {
+  if (users.some((user) => !user.email || !user.password)) {
     throw new Error(
-      "SEED_ADMIN_PASSWORD, SEED_AGENT_PASSWORD, and SEED_EMPLOYEE_PASSWORD are required",
+      "Seed emails and passwords are required for ADMIN, AGENT, and EMPLOYEE accounts",
     );
   }
 

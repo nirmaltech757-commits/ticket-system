@@ -3,32 +3,41 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Avatar, Button, Chip, MenuItem, TextField } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import toast from "react-hot-toast";
-import { ticketApi } from "../api/ticket.api";
-import { userApi } from "../api/user.api";
-import { useAuth } from "../context/AuthContext";
-import type { Ticket } from "../types/ticket.types";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import {
+  addTicketComment,
+  assignTicket,
+  deleteTicket,
+  fetchTicket,
+  updateTicketStatus,
+} from "../store/slices/ticketsSlice";
+import { fetchUsers } from "../store/slices/usersSlice";
+import { useAuth } from "../hooks/useAuth";
 export function TicketDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [ticket, setTicket] = useState<Ticket | null>(null);
-  const [agents, setAgents] = useState<any[]>([]);
+  const dispatch = useAppDispatch();
+  const { current: ticket, loading } = useAppSelector((state) => state.tickets);
+  const agents = useAppSelector((state) =>
+    state.users.items.filter((user) => user.role === "AGENT"),
+  );
   const [comment, setComment] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [statusUpdating, setStatusUpdating] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState("");
   const load = () =>
-    ticketApi
-      .get(id!)
-      .then((r) => setTicket(r.data.data))
-      .finally(() => setLoading(false));
+    dispatch(fetchTicket(id!))
+      .unwrap()
+      .then((loadedTicket) => setPendingStatus(loadedTicket.status));
   useEffect(() => {
     load();
     if (user?.role !== "EMPLOYEE")
-      userApi.agents().then((r) => setAgents(r.data.data));
-  }, [id, user?.role]);
+      void dispatch(fetchUsers({ role: "AGENT", limit: 100 }));
+  }, [id, user?.role, dispatch]);
   const remove = async () => {
     if (!confirm("Delete this ticket?")) return;
     try {
-      await ticketApi.delete(id!);
+      await dispatch(deleteTicket(id!)).unwrap();
       toast.success("Ticket deleted");
       navigate("/tickets");
     } catch (e: any) {
@@ -38,8 +47,9 @@ export function TicketDetails() {
   const addComment = async () => {
     if (!comment.trim()) return;
     try {
-      const r = await ticketApi.comment(id!, comment.trim());
-      setTicket(r.data.data);
+      await dispatch(
+        addTicketComment({ id: id!, text: comment.trim() }),
+      ).unwrap();
       setComment("");
       toast.success("Comment added");
     } catch (e: any) {
@@ -47,18 +57,24 @@ export function TicketDetails() {
     }
   };
   const changeStatus = async (status: string) => {
+    setStatusUpdating(true);
     try {
-      const r = await ticketApi.status(id!, status);
-      setTicket(r.data.data);
+      const updated = await dispatch(
+        updateTicketStatus({ id: id!, status }),
+      ).unwrap();
+      setPendingStatus(updated.status);
       toast.success("Status updated");
     } catch (e: any) {
       toast.error(e.response?.data?.message || "Could not update status");
+    } finally {
+      setStatusUpdating(false);
     }
   };
   const assign = async (value: string) => {
     try {
-      const r = await ticketApi.assign(id!, value || null);
-      setTicket(r.data.data);
+      await dispatch(
+        assignTicket({ id: id!, assignedTo: value || null }),
+      ).unwrap();
       toast.success(value ? "Ticket assigned" : "Ticket unassigned");
     } catch (e: any) {
       toast.error(e.response?.data?.message || "Could not assign ticket");
@@ -76,7 +92,11 @@ export function TicketDetails() {
         Ticket not found
       </div>
     );
-  const owned = user?.id === ticket.createdBy._id;
+  const owned =
+    user?.id === ticket.createdBy._id || user?._id === ticket.createdBy._id;
+  const canDelete =
+    user?.role === "ADMIN" ||
+    (owned && user?.role === "EMPLOYEE" && ticket.status === "OPEN");
   return (
     <div className="mx-auto max-w-5xl">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
@@ -100,7 +120,7 @@ export function TicketDetails() {
             <Chip size="small" label={ticket.status.replace("_", " ")} />
           </div>
         </div>
-        {owned && ticket.status === "OPEN" && (
+        {canDelete && (
           <Button
             color="error"
             startIcon={<DeleteOutlineIcon />}
@@ -205,8 +225,9 @@ export function TicketDetails() {
                 fullWidth
                 size="small"
                 label="Status"
-                value={ticket.status}
-                onChange={(e) => changeStatus(e.target.value)}
+                value={pendingStatus}
+                onChange={(e) => setPendingStatus(e.target.value)}
+                disabled={statusUpdating}
                 sx={{ mb: 2 }}
               >
                 {["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"].map((v) => (
@@ -215,6 +236,19 @@ export function TicketDetails() {
                   </MenuItem>
                 ))}
               </TextField>
+              <Button
+                variant="contained"
+                fullWidth
+                onClick={() => changeStatus(pendingStatus)}
+                disabled={
+                  statusUpdating ||
+                  !pendingStatus ||
+                  pendingStatus === ticket.status
+                }
+                sx={{ mb: 2 }}
+              >
+                {statusUpdating ? "Updating..." : "Update status"}
+              </Button>
               <TextField
                 select
                 fullWidth

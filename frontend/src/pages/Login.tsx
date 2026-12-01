@@ -7,7 +7,7 @@ import { Button, TextField, IconButton, InputAdornment } from "@mui/material";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 import toast from "react-hot-toast";
 const schema = z.object({
   email: z.string().email("Enter a valid email"),

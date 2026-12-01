@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { ticketApi } from "../api/ticket.api";
-import type { Ticket } from "../types/ticket.types";
+import { useEffect } from "react";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { fetchTickets } from "../store/slices/ticketsSlice";
 import { Skeleton } from "@mui/material";
 const cards = [
   ["Total Tickets", "total", "#2563eb"],
@@ -10,14 +10,11 @@ const cards = [
   ["Closed", "CLOSED", "#64748b"],
 ];
 export function Dashboard() {
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useAppDispatch();
+  const { items: tickets, loading } = useAppSelector((state) => state.tickets);
   useEffect(() => {
-    ticketApi
-      .list({ limit: 100 })
-      .then((r) => setTickets(r.data.data))
-      .finally(() => setLoading(false));
-  }, []);
+    void dispatch(fetchTickets({ limit: 100 }));
+  }, [dispatch]);
   const count = (key: string) =>
     key === "total"
       ? tickets.length

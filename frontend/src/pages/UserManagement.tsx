@@ -1,30 +1,32 @@
 import { useEffect, useState } from "react";
 import { Button, MenuItem, Pagination, TextField, Chip } from "@mui/material";
 import toast from "react-hot-toast";
-import { userApi } from "../api/user.api";
 import { useDebounce } from "../hooks/useDebounce";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import {
+  changeUserRole,
+  changeUserStatus,
+  fetchUsers,
+} from "../store/slices/usersSlice";
 export function UserManagement() {
-  const [users, setUsers] = useState<any[]>([]);
+  const dispatch = useAppDispatch();
+  const { items: users, totalPages } = useAppSelector((state) => state.users);
   const [search, setSearch] = useState("");
   const debounced = useDebounce(search);
   const [role, setRole] = useState("");
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const load = () =>
-    userApi
-      .list({ search: debounced, role, page, limit: 10 })
-      .then((r) => {
-        setUsers(r.data.data);
-        setTotalPages(r.data.pagination.totalPages || 1);
-      })
+  const load = () => {
+    void dispatch(fetchUsers({ search: debounced, role, page, limit: 10 }))
+      .unwrap()
       .catch(() => toast.error("Could not load users"));
+  };
   useEffect(() => {
     load();
   }, [debounced, role, page]);
   useEffect(() => setPage(1), [debounced, role]);
   const changeRole = async (id: string, value: string) => {
     try {
-      await userApi.role(id, value);
+      await dispatch(changeUserRole({ id, role: value })).unwrap();
       toast.success("Role updated");
       load();
     } catch (e: any) {
@@ -33,7 +35,7 @@ export function UserManagement() {
   };
   const changeStatus = async (id: string, current: boolean) => {
     try {
-      await userApi.status(id, !current);
+      await dispatch(changeUserStatus({ id, isActive: !current })).unwrap();
       toast.success("Status updated");
       load();
     } catch (e: any) {
@@ -97,7 +99,9 @@ export function UserManagement() {
                         select
                         size="small"
                         value={u.role}
-                        onChange={(e) => changeRole(u._id, e.target.value)}
+                        onChange={(e) =>
+                          changeRole(u._id || u.id || "", e.target.value)
+                        }
                         sx={{ minWidth: 130 }}
                       >
                         {["EMPLOYEE", "AGENT", "ADMIN"].map((v) => (
@@ -115,16 +119,24 @@ export function UserManagement() {
                       />
                     </td>
                     <td className="px-5 py-4 text-sm text-slate-500">
-                      {new Date(u.createdAt).toLocaleDateString()}
+                      {u.createdAt
+                        ? new Date(u.createdAt).toLocaleDateString()
+                        : "-"}
                     </td>
                     <td className="px-5 py-4">
-                      <Button
-                        size="small"
-                        color={u.isActive ? "error" : "primary"}
-                        onClick={() => changeStatus(u._id, u.isActive)}
-                      >
-                        {u.isActive ? "Deactivate" : "Activate"}
-                      </Button>
+                      {u.role === "ADMIN" ? (
+                        <Chip size="small" label="Protected" />
+                      ) : (
+                        <Button
+                          size="small"
+                          color={u.isActive ? "error" : "primary"}
+                          onClick={() =>
+                            changeStatus(u._id || u.id || "", u.isActive)
+                          }
+                        >
+                          {u.isActive ? "Deactivate" : "Activate"}
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))

@@ -45,6 +45,12 @@ export const changeRole = asyncHandler(async (req, res) => {
 export const changeStatus = asyncHandler(async (req, res) => {
   if (typeof req.body.isActive !== "boolean")
     throw new ApiError(400, "isActive must be boolean");
+
+  const existingUser = await User.findById(req.params.id);
+  if (!existingUser) throw new ApiError(404, "User not found");
+  if (existingUser.role === "ADMIN" && req.body.isActive === false)
+    throw new ApiError(403, "Admin accounts cannot be deactivated");
+
   const user = await User.findByIdAndUpdate(
     req.params.id,
     { isActive: req.body.isActive },
