@@ -4,8 +4,8 @@ export const loginSchema = z.object({
 });
 export const registerSchema = z.object({
   body: z.object({
-    name: z.string().min(2),
-    email: z.string().email(),
-    password: z.string().min(8),
+    name: z.string().trim().min(2).max(80),
+    email: z.string().trim().email(),
+    password: z.string().min(8).max(72),
   }),
 });

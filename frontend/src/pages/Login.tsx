@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useNavigate, Navigate } from "react-router-dom";
+import { useNavigate, Navigate, Link } from "react-router-dom";
 import { Button, TextField, IconButton, InputAdornment } from "@mui/material";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
@@ -102,6 +102,12 @@ export function Login() {
                 ),
               }}
             />
+            <p className="text-center text-sm text-slate-500">
+              New to TicketFlow?{" "}
+              <Link className="font-semibold text-blue-700" to="/signup">
+                Create an account
+              </Link>
+            </p>
             <Button
               type="submit"
               variant="contained"

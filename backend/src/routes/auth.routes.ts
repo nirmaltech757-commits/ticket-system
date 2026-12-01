@@ -11,7 +11,13 @@ const limiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
-router.post("/register", validate(registerSchema), register);
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+router.post("/register", registerLimiter, validate(registerSchema), register);
 router.post("/login", limiter, validate(loginSchema), login);
 router.post("/logout", logout);
 router.get("/me", authenticate, me);

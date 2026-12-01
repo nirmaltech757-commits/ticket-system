@@ -31,6 +31,26 @@ export const login = createAsyncThunk(
   },
 );
 
+export const register = createAsyncThunk(
+  "auth/register",
+  async ({
+    name,
+    email,
+    password,
+  }: {
+    name: string;
+    email: string;
+    password: string;
+  }) => {
+    const response = await api.post("/auth/register", {
+      name,
+      email,
+      password,
+    });
+    return response.data.data.user as User;
+  },
+);
+
 export const logout = createAsyncThunk("auth/logout", async () => {
   await api.post("/auth/logout").catch(() => undefined);
   localStorage.removeItem("ticket_token");
