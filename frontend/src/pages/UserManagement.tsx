@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button, MenuItem, Pagination, TextField, Chip } from "@mui/material";
-import toast from "react-hot-toast";
+import { useNotify } from "../hooks/useNotify";
 import { useDebounce } from "../hooks/useDebounce";
+import { useAuth } from "../hooks/useAuth";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import {
   changeUserRole,
@@ -9,6 +10,8 @@ import {
   fetchUsers,
 } from "../store/slices/usersSlice";
 export function UserManagement() {
+  const notify = useNotify();
+  const { user: currentUser } = useAuth();
   const dispatch = useAppDispatch();
   const { items: users, totalPages } = useAppSelector((state) => state.users);
   const [search, setSearch] = useState("");
@@ -18,7 +21,7 @@ export function UserManagement() {
   const load = () => {
     void dispatch(fetchUsers({ search: debounced, role, page, limit: 10 }))
       .unwrap()
-      .catch(() => toast.error("Could not load users"));
+      .catch(() => notify.error("Could not load users"));
   };
   useEffect(() => {
     load();
@@ -27,19 +30,19 @@ export function UserManagement() {
   const changeRole = async (id: string, value: string) => {
     try {
       await dispatch(changeUserRole({ id, role: value })).unwrap();
-      toast.success("Role updated");
+      notify.success("Role updated");
       load();
     } catch (e: any) {
-      toast.error(e.response?.data?.message || "Could not update role");
+      notify.error(e.response?.data?.message || "Could not update role");
     }
   };
   const changeStatus = async (id: string, current: boolean) => {
     try {
       await dispatch(changeUserStatus({ id, isActive: !current })).unwrap();
-      toast.success("Status updated");
+      notify.success("Status updated");
       load();
     } catch (e: any) {
-      toast.error(e.response?.data?.message || "Could not update status");
+      notify.error(e.response?.data?.message || "Could not update status");
     }
   };
   return (
@@ -71,7 +74,7 @@ export function UserManagement() {
           ))}
         </TextField>
       </div>
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="hidden overflow-hidden rounded-lg border border-slate-200 bg-white md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
@@ -101,6 +104,10 @@ export function UserManagement() {
                         value={u.role}
                         onChange={(e) =>
                           changeRole(u._id || u.id || "", e.target.value)
+                        }
+                        disabled={
+                          (u._id || u.id) ===
+                          (currentUser?._id || currentUser?.id)
                         }
                         sx={{ minWidth: 130 }}
                       >
@@ -153,6 +160,60 @@ export function UserManagement() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="space-y-3 md:hidden">
+        {users.map((u) => {
+          const id = u._id || u.id || "";
+          const isSelf = id === (currentUser?._id || currentUser?.id);
+          return (
+            <div
+              key={id}
+              className="rounded-lg border border-slate-200 bg-white p-4"
+            >
+              <div className="mb-3">
+                <p className="font-semibold text-slate-900">{u.name}</p>
+                <p className="mt-1 break-all text-sm text-slate-500">
+                  {u.email}
+                </p>
+              </div>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Role"
+                value={u.role}
+                disabled={isSelf}
+                onChange={(e) => changeRole(id, e.target.value)}
+                sx={{ mb: 2 }}
+              >
+                {["EMPLOYEE", "AGENT", "ADMIN"].map((v) => (
+                  <MenuItem key={v} value={v}>
+                    {v}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <div className="flex items-center justify-between gap-3">
+                <Chip
+                  size="small"
+                  color={u.isActive ? "success" : "default"}
+                  label={u.isActive ? "Active" : "Inactive"}
+                />
+                {u.role === "ADMIN" ? (
+                  <Chip size="small" label="Protected" />
+                ) : (
+                  <Button
+                    size="small"
+                    color={u.isActive ? "error" : "primary"}
+                    onClick={() => changeStatus(id, u.isActive)}
+                  >
+                    {u.isActive ? "Deactivate" : "Activate"}
+                  </Button>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
       <div className="mt-5 flex justify-end">
         <Pagination

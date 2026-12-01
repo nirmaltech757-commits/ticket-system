@@ -6,6 +6,9 @@ import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumb
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
 import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
+import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
+import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 export function DashboardLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -75,7 +78,7 @@ export function DashboardLayout() {
           </button>
         </div>
       </aside>
-      <main className="min-w-0">
+      <main className="min-w-0 pb-20 lg:pb-0">
         <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 lg:px-8">
           <p className="font-bold text-slate-800 lg:hidden">TicketFlow</p>
           <div className="hidden sm:block text-sm text-slate-500">
@@ -97,10 +100,59 @@ export function DashboardLayout() {
             </IconButton>
           </div>
         </header>
-        <div className="p-4 md:p-6 lg:p-8">
+        <div className="p-3 sm:p-4 md:p-6 lg:p-8">
           <Outlet />
         </div>
       </main>
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-4 border-t border-slate-200 bg-white px-2 pb-safe lg:hidden">
+        <NavLink
+          to="/dashboard"
+          className={({ isActive }) =>
+            `flex min-w-0 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "text-blue-700" : "text-slate-500"}`
+          }
+        >
+          <HomeOutlinedIcon fontSize="small" />
+          <span>Home</span>
+        </NavLink>
+        <NavLink
+          to="/tickets"
+          className={({ isActive }) =>
+            `flex min-w-0 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "text-blue-700" : "text-slate-500"}`
+          }
+        >
+          <ReceiptLongOutlinedIcon fontSize="small" />
+          <span>{user?.role === "EMPLOYEE" ? "My tickets" : "Tickets"}</span>
+        </NavLink>
+        <NavLink
+          to="/tickets/new"
+          className={({ isActive }) =>
+            `flex min-w-0 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "text-blue-700" : "text-slate-500"}`
+          }
+        >
+          <AddCircleOutlineIcon fontSize="small" />
+          <span>New</span>
+        </NavLink>
+        {user?.role === "ADMIN" ? (
+          <NavLink
+            to="/users"
+            className={({ isActive }) =>
+              `flex min-w-0 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "text-blue-700" : "text-slate-500"}`
+            }
+          >
+            <PeopleOutlineIcon fontSize="small" />
+            <span>Users</span>
+          </NavLink>
+        ) : (
+          <button
+            type="button"
+            onClick={leave}
+            className="flex min-w-0 flex-col items-center justify-center gap-1 text-[11px] text-slate-500"
+          >
+            <PersonOutlineIcon fontSize="small" />
+            <span>Logout</span>
+          </button>
+        )}
+      </nav>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Avatar, Button, Chip, MenuItem, TextField } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import toast from "react-hot-toast";
+import { useNotify } from "../hooks/useNotify";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import {
   addTicketComment,
@@ -17,6 +17,7 @@ export function TicketDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const notify = useNotify();
   const dispatch = useAppDispatch();
   const { current: ticket, loading } = useAppSelector((state) => state.tickets);
   const agents = useAppSelector((state) =>
@@ -38,10 +39,10 @@ export function TicketDetails() {
     if (!confirm("Delete this ticket?")) return;
     try {
       await dispatch(deleteTicket(id!)).unwrap();
-      toast.success("Ticket deleted");
+      notify.success("Ticket deleted");
       navigate("/tickets");
     } catch (e: any) {
-      toast.error(e.response?.data?.message || "Could not delete ticket");
+      notify.error(e.response?.data?.message || "Could not delete ticket");
     }
   };
   const addComment = async () => {
@@ -51,9 +52,9 @@ export function TicketDetails() {
         addTicketComment({ id: id!, text: comment.trim() }),
       ).unwrap();
       setComment("");
-      toast.success("Comment added");
+      notify.success("Comment added");
     } catch (e: any) {
-      toast.error(e.response?.data?.message || "Could not add comment");
+      notify.error(e.response?.data?.message || "Could not add comment");
     }
   };
   const changeStatus = async (status: string) => {
@@ -63,9 +64,9 @@ export function TicketDetails() {
         updateTicketStatus({ id: id!, status }),
       ).unwrap();
       setPendingStatus(updated.status);
-      toast.success("Status updated");
+      notify.success("Status updated");
     } catch (e: any) {
-      toast.error(e.response?.data?.message || "Could not update status");
+      notify.error(e.response?.data?.message || "Could not update status");
     } finally {
       setStatusUpdating(false);
     }
@@ -75,9 +76,9 @@ export function TicketDetails() {
       await dispatch(
         assignTicket({ id: id!, assignedTo: value || null }),
       ).unwrap();
-      toast.success(value ? "Ticket assigned" : "Ticket unassigned");
+      notify.success(value ? "Ticket assigned" : "Ticket unassigned");
     } catch (e: any) {
-      toast.error(e.response?.data?.message || "Could not assign ticket");
+      notify.error(e.response?.data?.message || "Could not assign ticket");
     }
   };
   if (loading)

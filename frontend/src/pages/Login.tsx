@@ -8,7 +8,7 @@ import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
 import { useAuth } from "../hooks/useAuth";
-import toast from "react-hot-toast";
+import { useNotify } from "../hooks/useNotify";
 const schema = z.object({
   email: z.string().email("Enter a valid email"),
   password: z.string().min(1, "Password is required"),
@@ -16,6 +16,7 @@ const schema = z.object({
 type Form = z.infer<typeof schema>;
 export function Login() {
   const { user, login } = useAuth();
+  const notify = useNotify();
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -29,10 +30,10 @@ export function Login() {
     setLoading(true);
     try {
       const u = await login(data.email, data.password);
-      toast.success("Welcome back");
+      notify.success("Welcome back");
       navigate("/dashboard", { replace: true });
     } catch (e: any) {
-      toast.error(e.response?.data?.message || "Invalid credentials");
+      notify.error(e.response?.data?.message || "Invalid credentials");
     } finally {
       setLoading(false);
     }

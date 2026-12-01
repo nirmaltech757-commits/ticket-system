@@ -81,6 +81,14 @@ const ticketsSlice = createSlice({
   name: "tickets",
   initialState,
   reducers: {
+    ticketStatusUpdated(state, action: PayloadAction<Ticket>) {
+      state.items = state.items.map((ticket) =>
+        ticket._id === action.payload._id ? action.payload : ticket,
+      );
+      if (state.current?._id === action.payload._id) {
+        state.current = action.payload;
+      }
+    },
     setCurrentTicket(state, action: PayloadAction<Ticket | null>) {
       state.current = action.payload;
     },
@@ -140,5 +148,5 @@ const ticketsSlice = createSlice({
   },
 });
 
-export const { setCurrentTicket } = ticketsSlice.actions;
+export const { setCurrentTicket, ticketStatusUpdated } = ticketsSlice.actions;
 export default ticketsSlice.reducer;

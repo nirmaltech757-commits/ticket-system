@@ -105,7 +105,7 @@ export function Tickets() {
         )}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="hidden overflow-hidden rounded-lg border border-slate-200 bg-white md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
@@ -199,6 +199,44 @@ export function Tickets() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="space-y-3 md:hidden">
+        {loading ? (
+          <div className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-500">
+            Loading tickets...
+          </div>
+        ) : items.length ? (
+          items.map((ticket) => (
+            <Link
+              key={ticket._id}
+              to={`/tickets/${ticket._id}`}
+              className="block rounded-lg border border-slate-200 bg-white p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-slate-900">
+                    {ticket.title}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    #{ticket._id.slice(-6).toUpperCase()}
+                  </p>
+                </div>
+                <Chip size="small" label={ticket.status.replace("_", " ")} />
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Chip size="small" label={ticket.priority} />
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">
+                  {ticket.assignedTo?.name || "Unassigned"}
+                </span>
+              </div>
+            </Link>
+          ))
+        ) : (
+          <div className="rounded-lg border border-slate-200 bg-white px-4 py-12 text-center">
+            <p className="font-semibold text-slate-700">No tickets found</p>
+          </div>
+        )}
       </div>
 
       <div className="mt-5 flex justify-end">

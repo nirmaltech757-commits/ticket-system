@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useNavigate } from "react-router-dom";
 import { Button, TextField, MenuItem } from "@mui/material";
-import toast from "react-hot-toast";
+import { useNotify } from "../hooks/useNotify";
 import { useAppDispatch } from "../store/hooks";
 import { createTicket } from "../store/slices/ticketsSlice";
 const schema = z.object({
@@ -16,6 +16,7 @@ type Form = z.infer<typeof schema>;
 export function CreateTicket() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const notify = useNotify();
   const [loading, setLoading] = useState(false);
   const {
     register,
@@ -29,10 +30,10 @@ export function CreateTicket() {
     setLoading(true);
     try {
       const ticket = await dispatch(createTicket(data)).unwrap();
-      toast.success("Ticket created");
+      notify.success("Ticket created");
       navigate(`/tickets/${ticket._id}`);
     } catch (e: any) {
-      toast.error(e.response?.data?.message || "Could not create ticket");
+      notify.error(e.response?.data?.message || "Could not create ticket");
     } finally {
       setLoading(false);
     }

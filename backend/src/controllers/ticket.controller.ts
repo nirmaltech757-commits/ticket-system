@@ -3,6 +3,7 @@ import Ticket from "../models/Ticket";
 import User from "../models/User";
 import { ApiError } from "../utils/ApiError";
 import { asyncHandler } from "../utils/asyncHandler";
+import { emitTicketStatusUpdated } from "../realtime/socket";
 const populateTicket = (q: any) =>
   q
     .populate("createdBy", "name email role")
@@ -88,10 +89,9 @@ export const updateStatus = asyncHandler(async (req, res) => {
     { new: true, runValidators: true },
   );
   if (!ticket) throw new ApiError(404, "Ticket not found");
-  res.json({
-    success: true,
-    data: await populateTicket(Ticket.findById(ticket._id)),
-  });
+  const populated = await populateTicket(Ticket.findById(ticket._id));
+  emitTicketStatusUpdated(populated);
+  res.json({ success: true, data: populated });
 });
 export const assignTicket = asyncHandler(async (req, res) => {
   const ticket = await Ticket.findById(req.params.id);

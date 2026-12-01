@@ -34,6 +34,20 @@ export const getUser = asyncHandler(async (req, res) => {
 export const changeRole = asyncHandler(async (req, res) => {
   if (!["EMPLOYEE", "AGENT", "ADMIN"].includes(req.body.role))
     throw new ApiError(400, "Invalid role");
+
+  const existingUser = await User.findById(req.params.id);
+  if (!existingUser) throw new ApiError(404, "User not found");
+  if (req.user?._id === req.params.id)
+    throw new ApiError(403, "You cannot change your own role");
+  if (existingUser.role === "ADMIN" && req.body.role !== "ADMIN") {
+    const activeAdminCount = await User.countDocuments({
+      role: "ADMIN",
+      isActive: true,
+    });
+    if (activeAdminCount <= 1)
+      throw new ApiError(403, "At least one active Admin account is required");
+  }
+
   const user = await User.findByIdAndUpdate(
     req.params.id,
     { role: req.body.role },
